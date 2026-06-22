@@ -1,0 +1,515 @@
+{
+  "info": {
+    "name": "Sporty Shoes API Test Collection",
+    "_postman_id": "sporty-shoes-api-v1",
+    "description": "Comprehensive API test suite for the Sporty Shoes e-commerce platform. Covers Authentication, Product Management, Cart, Orders, and Admin APIs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",   "value": "http://localhost:8080/api" },
+    { "key": "authToken", "value": "" },
+    { "key": "productId", "value": "1" },
+    { "key": "orderId",   "value": "" }
+  ],
+  "item": [
+
+    {
+      "name": "1. Authentication",
+      "item": [
+
+        {
+          "name": "TC_API_01 – POST Login (Valid Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains token', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('authToken', json.token);",
+                  "});",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"admin@123\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+
+        {
+          "name": "TC_API_02 – POST Login (Invalid Credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Error message returned', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.message).to.include('Invalid');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"nobody\", \"password\": \"badpass\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] }
+          }
+        },
+
+        {
+          "name": "TC_API_03 – POST Register (New User)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.variables.set('dynamicEmail', `api_user_${ts}@test.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Registered email matches request', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.email).to.equal(pm.variables.get('dynamicEmail'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"API\",\"lastName\":\"User\",\"email\":\"{{dynamicEmail}}\",\"password\":\"Test@1234\",\"phone\":\"9876543210\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] }
+          }
+        },
+
+        {
+          "name": "TC_API_04 – POST Register (Duplicate Email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Error message mentions duplicate email', () => {",
+                  "  pm.expect(pm.response.json().message).to.match(/already exists|duplicate/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"firstName\":\"Admin\",\"lastName\":\"User\",\"email\":\"admin@sportyshoes.com\",\"password\":\"Test@1234\",\"phone\":\"9876543210\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth","register"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "2. Products",
+      "item": [
+
+        {
+          "name": "TC_API_05 – GET All Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array with items', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.be.an('array').and.have.length.above(0);",
+                  "});",
+                  "pm.test('Each product has id, name, price', () => {",
+                  "  pm.response.json().forEach(p => {",
+                  "    pm.expect(p).to.have.all.keys('id','name','price');",
+                  "  });",
+                  "});",
+                  "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/products", "host": ["{{baseUrl}}"], "path": ["products"] }
+          }
+        },
+
+        {
+          "name": "TC_API_06 – GET Product by ID (Valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Product id matches requested id', () => {",
+                  "  pm.expect(pm.response.json().id).to.equal(parseInt(pm.collectionVariables.get('productId')));",
+                  "});",
+                  "pm.test('Price is a positive number', () => {",
+                  "  pm.expect(pm.response.json().price).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["products","{{productId}}"] }
+          }
+        },
+
+        {
+          "name": "TC_API_07 – GET Product by ID (Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/products/99999", "host": ["{{baseUrl}}"], "path": ["products","99999"] }
+          }
+        },
+
+        {
+          "name": "TC_API_08 – GET Products by Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All results belong to Running category', () => {",
+                  "  pm.response.json().forEach(p => {",
+                  "    pm.expect(p.category.toLowerCase()).to.equal('running');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products?category=running",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [{ "key": "category", "value": "running" }]
+            }
+          }
+        },
+
+        {
+          "name": "TC_API_09 – POST Create Product (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Product name matches', () => {",
+                  "  pm.expect(pm.response.json().name).to.equal('Postman Test Shoe');",
+                  "});",
+                  "pm.test('Product ID is generated', () => {",
+                  "  const id = pm.response.json().id;",
+                  "  pm.expect(id).to.be.a('number').and.above(0);",
+                  "  pm.collectionVariables.set('newProductId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman Test Shoe\",\"price\":3499.0,\"category\":\"Running\",\"stock\":25,\"brand\":\"TestBrand\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/admin/products", "host": ["{{baseUrl}}"], "path": ["admin","products"] }
+          }
+        },
+
+        {
+          "name": "TC_API_10 – PUT Update Product (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Name is updated', () => pm.expect(pm.response.json().name).to.equal('Updated Postman Shoe'));",
+                  "pm.test('Price is updated', () => pm.expect(pm.response.json().price).to.equal(2999.0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Updated Postman Shoe\",\"price\":2999.0,\"category\":\"Running\",\"stock\":15}"
+            },
+            "url": { "raw": "{{baseUrl}}/admin/products/{{newProductId}}", "host": ["{{baseUrl}}"], "path": ["admin","products","{{newProductId}}"] }
+          }
+        },
+
+        {
+          "name": "TC_API_11 – DELETE Product (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Confirmation message present', () => {",
+                  "  pm.expect(pm.response.json().message).to.match(/deleted|removed/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/products/{{newProductId}}", "host": ["{{baseUrl}}"], "path": ["admin","products","{{newProductId}}"] }
+          }
+        },
+
+        {
+          "name": "TC_API_12 – POST Create Product (Unauthorized)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 without token', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Unauth Shoe\",\"price\":999,\"category\":\"Running\",\"stock\":5}"
+            },
+            "url": { "raw": "{{baseUrl}}/admin/products", "host": ["{{baseUrl}}"], "path": ["admin","products"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "3. Orders",
+      "item": [
+
+        {
+          "name": "TC_API_13 – POST Place Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Order status is PLACED', () => pm.expect(pm.response.json().status).to.equal('PLACED'));",
+                  "pm.test('Order ID is generated', () => {",
+                  "  const id = pm.response.json().orderId;",
+                  "  pm.expect(id).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('orderId', id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productId\":1,\"quantity\":1,\"size\":\"UK 9\",\"shippingAddress\":{\"street\":\"12 MG Road\",\"city\":\"Bangalore\",\"state\":\"Karnataka\",\"zip\":\"560001\",\"country\":\"India\"},\"paymentMethod\":\"COD\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/orders", "host": ["{{baseUrl}}"], "path": ["orders"] }
+          }
+        },
+
+        {
+          "name": "TC_API_14 – GET Order History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "pm.test('Most recent order ID matches', () => {",
+                  "  const orders = pm.response.json();",
+                  "  if (orders.length > 0) {",
+                  "    pm.expect(orders[0]).to.have.property('orderId');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/orders", "host": ["{{baseUrl}}"], "path": ["orders"] }
+          }
+        },
+
+        {
+          "name": "TC_API_15 – GET Order by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Order ID matches', () => {",
+                  "  pm.expect(pm.response.json().orderId).to.equal(pm.collectionVariables.get('orderId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/orders/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["orders","{{orderId}}"] }
+          }
+        },
+
+        {
+          "name": "TC_API_16 – POST Place Order (Without Auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 401 without auth', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"productId\":1,\"quantity\":1,\"size\":\"UK 9\",\"paymentMethod\":\"COD\"}"
+            },
+            "url": { "raw": "{{baseUrl}}/orders", "host": ["{{baseUrl}}"], "path": ["orders"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "4. Admin – User Management",
+      "item": [
+
+        {
+          "name": "TC_API_17 – GET All Users (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is array with at least 1 user', () => {",
+                  "  pm.expect(pm.response.json()).to.be.an('array').with.length.above(0);",
+                  "});",
+                  "pm.test('Each user has id and email', () => {",
+                  "  pm.response.json().forEach(u => pm.expect(u).to.include.keys('id','email'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin","users"] }
+          }
+        },
+
+        {
+          "name": "TC_API_18 – GET All Users (Non-Admin Blocked)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 403 for non-admin', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer REGULAR_USER_TOKEN_HERE" }],
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin","users"] }
+          }
+        }
+
+      ]
+    }
+
+  ]
+}

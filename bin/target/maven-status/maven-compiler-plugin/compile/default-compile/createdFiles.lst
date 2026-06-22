@@ -1,0 +1,7 @@
+pages\ProductPage.class
+pages\LoginPage.class
+pages\CartPage.class
+pages\HomePage.class
+pages\CheckoutPage.class
+pages\RegisterPage.class
+pages\BaseDriver.class

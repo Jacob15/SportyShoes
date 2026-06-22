@@ -1,0 +1,6 @@
+tests\CartTests.class
+tests\HomePageTests.class
+tests\LoginTests.class
+tests\ApiTests.class
+tests\AdminTests.class
+tests\CheckoutTests.class

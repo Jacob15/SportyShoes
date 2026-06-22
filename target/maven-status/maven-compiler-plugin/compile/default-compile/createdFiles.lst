@@ -1,0 +1,9 @@
+pages\ExtentReportManager.class
+pages\ProductPage.class
+pages\ScreenshotUtility.class
+pages\LoginPage.class
+pages\CartPage.class
+pages\HomePage.class
+pages\CheckoutPage.class
+pages\RegisterPage.class
+pages\BaseDriver.class

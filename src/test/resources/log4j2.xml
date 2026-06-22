@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="warn">
+    <Properties>
+        <Property name="log.dir">logs</Property>
+        <Property name="log.pattern">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Property>
+        <Property name="console.pattern">%d{HH:mm:ss.SSS} [%-5level] %logger{36} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+        <!-- Console Appender for console output -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${console.pattern}"/>
+            <ThresholdFilter level="DEBUG"/>
+        </Console>
+
+        <!-- Main log file for all logs -->
+        <File name="MainLogFile" fileName="${log.dir}/sportyshoes-qa.log" append="true">
+            <PatternLayout pattern="${log.pattern}"/>
+        </File>
+
+        <!-- Separate file for error logs -->
+        <File name="ErrorLogFile" fileName="${log.dir}/errors.log" append="true">
+            <PatternLayout pattern="${log.pattern}"/>
+            <ThresholdFilter level="ERROR" onMismatch="DENY" onMatch="ACCEPT"/>
+        </File>
+
+        <!-- Rolling file appender for daily rotation -->
+        <RollingFile name="RollingFile" fileName="${log.dir}/sportyshoes-qa-rolling.log"
+                     filePattern="${log.dir}/archive/sportyshoes-qa-%d{yyyy-MM-dd}.log.gz">
+            <PatternLayout pattern="${log.pattern}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="10MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="10"/>
+        </RollingFile>
+
+        <!-- Async appender for better performance -->
+        <Async name="AsyncFile">
+            <AppenderRef ref="MainLogFile"/>
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <!-- Root logger configuration -->
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="AsyncFile"/>
+            <AppenderRef ref="ErrorLogFile"/>
+            <AppenderRef ref="RollingFile"/>
+        </Root>
+
+        <!-- Specific loggers for different components -->
+        <Logger name="pages" level="DEBUG" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="AsyncFile"/>
+        </Logger>
+
+        <Logger name="tests" level="DEBUG" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="AsyncFile"/>
+        </Logger>
+
+        <!-- Suppress verbose logs from external libraries -->
+        <Logger name="org.openqa.selenium" level="WARN"/>
+        <Logger name="org.apache.http" level="WARN"/>
+        <Logger name="io.github.bonigarcia" level="WARN"/>
+    </Loggers>
+</Configuration>
